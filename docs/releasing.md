@@ -7,7 +7,8 @@ Use `azure-pipelines.yml` for a manual release from a reviewed `main` commit. Th
 1. Reserve the `k8s-mac` pool for trusted jobs. Its Apple Silicon agent needs macOS 15+ and the Xcode Command Line Tools. The job uses Blood 0.0.22 from PATH if available. Otherwise, it downloads the official archive to the agent’s temporary directory and verifies its pinned SHA-256 before extraction.
 2. In **Pipelines → Library**, confirm that the two filenames in `Teragon-Apple-Distribution` match Secure Files: `APPLE_CERTIFICATE_FILE` (Developer ID Application .p12 with private key) and `APPLE_API_KEY_FILE` (App Store Connect team .p8). Keep `APPLE_CERTIFICATE_PASSWORD` secret. Set `APPLE_SIGNING_IDENTITY` to the full certificate name, and supply `APPLE_TEAM_ID`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`.
 3. Create a pipeline from the existing YAML. Authorize only that release pipeline for the variable group and both files. Configure branch checks for `refs/heads/main` and require approval on the protected resources before running. Azure can load credentials before the first script starts.
-4. Run manually and download the ZIP from the `macOS` pipeline artifact. This doesn't create a GitHub Release.
+4. Run manually from `main`. For `certificateFile` and `apiKeyFile`, enter the corresponding Secure File names or IDs. Azure resolves these inputs before the job starts. Never put passwords or key contents in run parameters.
+5. Download the ZIP from the `macOS` pipeline artifact. This doesn't create a GitHub Release.
 
 The certificate task uses a temporary keychain. The secure file task removes its downloaded key when the job finishes. Neither file belongs in Git.
 

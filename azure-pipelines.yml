@@ -2,6 +2,15 @@
 trigger: none
 pr: none
 
+# Azure authorizes Secure Files before the job's variable group is available.
+parameters:
+  - name: certificateFile
+    displayName: Developer ID certificate (Secure File name or ID)
+    type: string
+  - name: apiKeyFile
+    displayName: App Store Connect key (Secure File name or ID)
+    type: string
+
 jobs:
   - job: Release
     condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
@@ -38,7 +47,7 @@ jobs:
       - task: InstallAppleCertificate@2
         name: signingCert
         inputs:
-          certSecureFile: '$(APPLE_CERTIFICATE_FILE)'
+          certSecureFile: ${{ parameters.certificateFile }}
           certPwd: '$(APPLE_CERTIFICATE_PASSWORD)'
           keychain: temp
           setUpPartitionIdACLForPrivateKey: true
@@ -46,7 +55,7 @@ jobs:
       - task: DownloadSecureFile@1
         name: notaryKey
         inputs:
-          secureFile: '$(APPLE_API_KEY_FILE)'
+          secureFile: ${{ parameters.apiKeyFile }}
 
       - bash: |
           set -eu
