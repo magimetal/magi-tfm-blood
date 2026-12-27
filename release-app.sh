@@ -7,7 +7,18 @@ if [ "$#" -ne 0 ]; then
     exit 2
 fi
 : "${DEVELOPER_ID_APPLICATION:?Set DEVELOPER_ID_APPLICATION to your Developer ID Application identity}"
-: "${NOTARY_PROFILE:?Set NOTARY_PROFILE to your notarytool Keychain profile}"
+if [ -n "${NOTARY_KEY_PATH:-}" ]; then
+    : "${APPLE_API_KEY_ID:?Set APPLE_API_KEY_ID}"
+    : "${APPLE_API_ISSUER_ID:?Set APPLE_API_ISSUER_ID}"
+    if [ ! -s "$NOTARY_KEY_PATH" ] || [ ! -r "$NOTARY_KEY_PATH" ]; then
+        echo 'The notarization API key is missing or unreadable.' >&2
+        exit 1
+    fi
+    set -- --key "$NOTARY_KEY_PATH" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
+else
+    : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to your notarytool Keychain profile}"
+    set -- --keychain-profile "$NOTARY_PROFILE"
+fi
 
 plist=native/Info.plist
 name=$(plutil -extract CFBundleExecutable raw -o - "$plist")
@@ -21,14 +32,20 @@ trap 'exit 143' TERM
 bundle="$stage/$name.app"
 
 ./build-app.sh "$stage"
-codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APPLICATION" "$bundle"
+sign_app() {
+    if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
+        set -- --keychain "$SIGNING_KEYCHAIN"
+    fi
+    codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APPLICATION" "$@" "$bundle"
+}
+sign_app
 requirement='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
 codesign --verify --strict -R="$requirement" "$bundle"
 
 # ZIP uploads are supported, but only the app inside can be stapled.
 ditto -c -k --sequesterRsrc --keepParent "$bundle" "$stage/upload.zip"
 notary_exit=0
-xcrun notarytool submit "$stage/upload.zip" --keychain-profile "$NOTARY_PROFILE" \
+xcrun notarytool submit "$stage/upload.zip" "$@" \
     --wait --timeout 30m --output-format json > "$stage/notary.json" || notary_exit=$?
 status=$(plutil -extract status raw -o - "$stage/notary.json" 2>/dev/null || :)
 if [ "$notary_exit" -ne 0 ] || [ "$status" != Accepted ]; then

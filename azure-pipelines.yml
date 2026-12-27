@@ -1,0 +1,73 @@
+# Manual releases only. Restrict the protected Azure resources to trusted main runs.
+trigger: none
+pr: none
+
+jobs:
+  - job: Release
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    pool:
+      name: k8s-mac
+      demands:
+        - Agent.OS -equals Darwin
+        - Agent.OSArchitecture -equals ARM64
+    variables:
+      - group: Teragon-Apple-Distribution
+      # Only the checksum-verified bootstrap below may download a toolchain.
+      - name: BLOOD_TOOLCHAIN_AUTO
+        value: '0'
+    steps:
+      - checkout: self
+        clean: true
+        fetchDepth: 0
+        fetchTags: true
+        persistCredentials: false
+
+      - bash: bash tools/setup-blood.sh
+        displayName: Ensure pinned Blood toolchain
+
+      - bash: |
+          set -eu
+          version=$(plutil -extract CFBundleShortVersionString raw -o - native/Info.plist)
+          # v0.1.0 predates this pipeline. Allow release tooling changes, not app changes.
+          git diff --exit-code "refs/tags/v$version" HEAD -- src native package.blood build-app.sh LICENSE
+          blood test
+          blood check
+          blood lint
+        displayName: Verify tagged sources and run Blood checks
+
+      - task: InstallAppleCertificate@2
+        name: signingCert
+        inputs:
+          certSecureFile: '$(APPLE_CERTIFICATE_FILE)'
+          certPwd: '$(APPLE_CERTIFICATE_PASSWORD)'
+          keychain: temp
+          setUpPartitionIdACLForPrivateKey: true
+
+      - task: DownloadSecureFile@1
+        name: notaryKey
+        inputs:
+          secureFile: '$(APPLE_API_KEY_FILE)'
+
+      - bash: |
+          set -eu
+          if [[ "$DEVELOPER_ID_APPLICATION" != "Developer ID Application: "*" ($APPLE_TEAM_ID)" ||
+                "$DEVELOPER_ID_APPLICATION" != "$APPLE_SIGNING_IDENTITY" ]]; then
+            echo 'The certificate does not match the expected Developer ID Application identity and team.' >&2
+            exit 1
+          fi
+          ./release-app.sh
+          version=$(plutil -extract CFBundleShortVersionString raw -o - native/Info.plist)
+          cp "dist/ThreeFingerMiddleBlood-$version-macos-arm64.zip" "$BUILD_ARTIFACTSTAGINGDIRECTORY/"
+        displayName: Sign, notarize and verify ZIP
+        env:
+          DEVELOPER_ID_APPLICATION: $(signingCert.signingIdentity)
+          SIGNING_KEYCHAIN: $(signingCert.keychainPath)
+          NOTARY_KEY_PATH: $(notaryKey.secureFilePath)
+          APPLE_API_KEY_ID: $(APPLE_API_KEY_ID)
+          APPLE_API_ISSUER_ID: $(APPLE_API_ISSUER_ID)
+          APPLE_TEAM_ID: $(APPLE_TEAM_ID)
+          APPLE_SIGNING_IDENTITY: $(APPLE_SIGNING_IDENTITY)
+
+      - publish: $(Build.ArtifactStagingDirectory)
+        artifact: macOS
+        displayName: Publish verified ZIP to this run
