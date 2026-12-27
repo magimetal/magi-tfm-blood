@@ -1,0 +1,79 @@
+namespace tfm
+
+const A: Contact = Contact { id: 1, x: 0.2, y: 0.3 }
+const B: Contact = Contact { id: 2, x: 0.4, y: 0.3 }
+const C: Contact = Contact { id: 3, x: 0.6, y: 0.3 }
+const D: Contact = Contact { id: 4, x: 0.8, y: 0.3 }
+const SWIPE: Contact = Contact { id: 1, x: 0.25, y: 0.3 }
+const JITTER: Contact = Contact { id: 1, x: 0.21, y: 0.29 }
+
+test "a tap fires once after staggered landing and release" {
+    let d = Detector.new()
+    assert !d.step(0.00, [A])
+    assert !d.step(0.01, [B, A])
+    assert !d.step(0.02, [C, B, JITTER])
+    assert !d.step(0.06, [JITTER, C])
+    assert !d.step(0.07, [C])
+    assert d.step(0.08, [])
+    assert !d.step(0.09, [])
+}
+
+test "one or two fingers never fire or poison the next tap" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A])
+    assert !d.step(1.04, [])
+    assert !d.step(1.05, [A, B])
+    assert !d.step(1.10, [])
+    assert !d.step(1.15, [A, B, C])
+    assert d.step(1.19, [])
+}
+
+test "movement during landing or lift rejects the whole sequence" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A])
+    assert !d.step(1.02, [SWIPE, B, C])
+    assert !d.step(1.03, [SWIPE, B, C])
+    assert !d.step(1.06, [])
+    assert !d.step(2.00, [A, B, C])
+    assert !d.step(2.05, [SWIPE, C])
+    assert !d.step(2.08, [])
+    assert !d.step(3.00, [A, B, C])
+    assert d.step(3.08, [])
+}
+
+test "four simultaneous fingers or a replacement finger reject the tap" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A, B, C, D])
+    assert !d.step(1.01, [A, B, C])
+    assert !d.step(1.05, [])
+    assert !d.step(2.00, [A, B, C])
+    assert !d.step(2.03, [B, C])
+    assert !d.step(2.04, [B, C, D])
+    assert !d.step(2.08, [])
+}
+
+test "rolling three contacts with a peak of two is not a tap" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A, B])
+    assert !d.step(1.02, [B, C])
+    assert !d.step(1.08, [])
+}
+
+test "a long hold and slow landing are not taps" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A, B, C])
+    assert !d.step(1.30, [])
+    assert !d.step(2.00, [A])
+    assert !d.step(2.20, [A, B, C])
+    assert !d.step(2.22, [])
+}
+
+test "cooldown suppresses rapid repeats but expires" {
+    let d = Detector.new()
+    assert !d.step(1.00, [A, B, C])
+    assert d.step(1.08, [])
+    assert !d.step(1.20, [A, B, C])
+    assert !d.step(1.28, [])
+    assert !d.step(1.40, [A, B, C])
+    assert d.step(1.48, [])
+}

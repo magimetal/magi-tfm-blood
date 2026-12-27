@@ -1,0 +1,82 @@
+namespace tfm
+
+@repr(C)
+@derive(Copy)
+pub struct Contact {
+    pub id: i32 = 0
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+}
+
+const MAX_DURATION: f64 = 0.150
+const MAX_MOVEMENT: f32 = 0.02
+const COOLDOWN: f64 = 0.300
+
+// Keep a rejected sequence rejected until every finger is lifted.
+const IDLE: u8 = 0
+const TRACKING: u8 = 1
+const REJECTED: u8 = 2
+
+@repr(C)
+@derive(Copy)
+pub struct Detector {
+    priv started_at: f64 = 0.0
+    priv last_tap: f64 = 0.0
+    priv origins: [Contact; 3] = [Contact {}, Contact {}, Contact {}]
+    priv origin_count: u8 = 0
+    priv phase: u8 = IDLE
+    priv reached_three: bool = false
+    priv has_tapped: bool = false
+}
+
+pub fn Detector.new() -> Detector { Detector {} }
+
+pub fn Detector.step(mut d: Detector, time: f64, contacts: [Contact]) -> bool {
+    if contacts.is_empty() {
+        let tapped = d.phase == TRACKING && d.reached_three &&
+            time >= d.started_at && time - d.started_at <= MAX_DURATION &&
+            (!d.has_tapped || time - d.last_tap >= COOLDOWN)
+        d.phase = IDLE
+        if tapped {
+            d.last_tap = time
+            d.has_tapped = true
+        }
+        return tapped
+    }
+
+    if d.phase == REJECTED { return false }
+    if d.phase == IDLE {
+        d.phase = TRACKING
+        d.started_at = time
+        d.origin_count = 0
+        d.reached_three = false
+    }
+    if contacts.len() > 3 || time < d.started_at || time - d.started_at > MAX_DURATION {
+        d.phase = REJECTED
+        return false
+    }
+
+    for touch in contacts {
+        let n = d.origin_count.to_u64()
+        let i: u64 = 0
+        while i < n && d.origins[i].id != touch.id { i += 1 }
+        if i == n {
+            // A replacement finger is a fourth distinct contact in this sequence.
+            if n == 3 {
+                d.phase = REJECTED
+                return false
+            }
+            d.origins[i] = touch
+            d.origin_count += 1
+        } else {
+            let dx = touch.x - d.origins[i].x
+            let dy = touch.y - d.origins[i].y
+            if dx > MAX_MOVEMENT || dx < -MAX_MOVEMENT || dy > MAX_MOVEMENT || dy < -MAX_MOVEMENT {
+                d.phase = REJECTED
+                return false
+            }
+        }
+    }
+    if contacts.len() == 3 { d.reached_three = true }
+    false
+}

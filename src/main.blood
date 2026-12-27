@@ -1,0 +1,20 @@
+namespace tfm
+
+extern service MacOS {
+    fn run(mut detector: Detector) -> u8 = "tfm_run"
+}
+
+@export("tfm_frame")
+pub fn frame(mut detector: Detector, time: f64, contacts: [Contact]) -> u8 {
+    if detector.step(time, contacts) { 1 } else { 0 }
+}
+
+@export("tfm_reset")
+pub fn reset(mut detector: Detector) {
+    detector = Detector.new()
+}
+
+pub fn main() -> u8 {
+    let detector = Detector.new()
+    provide { MacOS } { MacOS.run(mut detector) }
+}

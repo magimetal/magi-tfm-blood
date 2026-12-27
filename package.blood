@@ -1,0 +1,13 @@
+Package {
+    name: "tfm"
+    entry: "tfm.main"
+    toolchain: "0.0.22"
+    ffi: Ffi {
+        symbols: ["tfm_run", "tfm_frame", "tfm_reset"]
+        macos: Link {
+            c_sources: ["native/macos.m"]
+            c_flags: ["-fobjc-arc", "-Wall", "-Wextra"]
+            frameworks: ["AppKit", "ApplicationServices", "CoreGraphics", "CoreFoundation"]
+        }
+    }
+}
