@@ -1,38 +1,37 @@
 # Three-Finger Middle (Blood)
 
-Three-Finger Middle turns a three-finger trackpad tap into a middle-click at the pointer. It runs in the macOS menu bar without a Dock icon or window. It starts disabled and remembers the toggle across launches.
+Tap a trackpad with three fingers to middle-click at the pointer. For example, tap a browser link to open it in a new tab. The app lives in the menu bar, with no Dock icon or window.
 
-## Install
+**[Download the latest release](https://github.com/magimetal/magi-tfm-blood/releases/latest)** · Apple Silicon · macOS 15 or later
 
-Requires an Apple Silicon Mac with macOS 15 or later. Unzip the release archive, move `ThreeFingerMiddleBlood.app` to Applications, and open it.
+## Install and enable
 
-1. Open the hand icon in the menu bar and select **Grant Accessibility Permission…**.
-2. Allow **Three-Finger Middle (Blood)** in **System Settings → Privacy & Security → Accessibility**.
-3. Reopen the menu and select **Three-Finger Tap → Middle Click**. The same item turns detection off.
+1. Under **Assets**, download the ZIP ending in `-macos-arm64.zip`, not the source code. The app is signed and notarized.
+2. Unzip it, move `ThreeFingerMiddleBlood.app` to Applications, and open it.
+3. Click the hand icon in the menu bar and choose **Grant Accessibility Permission…**.
+4. Allow **Three-Finger Middle (Blood)** in **System Settings → Privacy & Security → Accessibility**. The app needs this permission to send middle-clicks.
+5. Reopen the hand menu and select **Three-Finger Tap → Middle Click**. The status should read **Enabled**.
 
-If you're replacing the [Swift version](https://github.com/magimetal/three-finger-middle), quit it first so both apps don't post a click for the same tap. If macOS also handles your tap, check for a conflicting three-finger gesture in Trackpad or Accessibility settings.
+The toggle starts off and remembers your choice across launches. Select it again to stop tracking.
+
+## Troubleshooting
+
+- **Two clicks per tap:** Quit the [Swift version](https://github.com/magimetal/three-finger-middle) or any other utility that maps the same gesture.
+- **A tap also triggers a macOS action:** Check Trackpad and Accessibility settings for another three-finger gesture.
+- **Trackpad unavailable:** Check the default trackpad connection, then reopen the menu to retry. The app uses Apple's private MultitouchSupport framework, which can change in macOS updates.
 
 ## Build from source
 
-Install Blood 0.0.22 and the Xcode Command Line Tools.
-
-```sh
-./build-app.sh
-open dist/ThreeFingerMiddleBlood.app
-```
-
-This build is signed for local use. For a distributable ZIP, see [Releasing](docs/releasing.md).
-
-## Development
-
-Blood owns the gesture detector in `src/gesture.blood`. The Objective-C bridge in `native/macos.m` reads the default trackpad, hosts the menu, and posts the middle-click. It uses Apple's private MultitouchSupport framework, which can change in macOS updates.
+Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) and the Xcode Command Line Tools. From the repository root:
 
 ```sh
 blood test
 blood check
 blood lint
+./build-app.sh
+open dist/ThreeFingerMiddleBlood.app
 ```
 
-To test on a trackpad, enable the app and three-finger tap a browser link. The link should open in a new tab. Try a three-finger swipe, then turn the toggle off and repeat the tap. Neither should emit a middle-click.
+The local build uses an ad hoc signature. Quit any installed copy before testing. Blood handles gestures in [src/gesture.blood](src/gesture.blood). The [Objective-C bridge](native/macos.m) reads the trackpad, hosts the menu, and posts clicks.
 
-Licensed under the [MIT License](LICENSE).
+[Changelog](CHANGELOG.md) · [Release guide](docs/releasing.md) · [MIT License](LICENSE)
