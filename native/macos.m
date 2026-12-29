@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <ServiceManagement/ServiceManagement.h>
 #import <dispatch/dispatch.h>
 
 #include <dlfcn.h>
@@ -93,6 +94,7 @@ static void postMiddleClick(void) {
     NSMenuItem *_status;
     NSMenuItem *_toggle;
     NSMenuItem *_permission;
+    NSMenuItem *_openAtLogin;
     BOOL _wantEnabled;
 }
 - (instancetype)initWithDetector:(Detector *)detector;
@@ -156,6 +158,8 @@ static int contactFrame(MTDeviceRef device __unused, MTContact *touches, int cou
     _permission = [menu addItemWithTitle:@"Grant Accessibility Permission…"
                                  action:@selector(requestPermission:) keyEquivalent:@""];
     _permission.target = self;
+    _openAtLogin = [menu addItemWithTitle:@"" action:@selector(toggleOpenAtLogin:) keyEquivalent:@""];
+    _openAtLogin.target = self;
     [menu addItem:NSMenuItem.separatorItem];
     NSMenuItem *quit = [menu addItemWithTitle:@"Quit Three-Finger Middle"
                                        action:@selector(terminate:) keyEquivalent:@"q"];
@@ -172,6 +176,36 @@ static int contactFrame(MTDeviceRef device __unused, MTContact *touches, int cou
     _wantEnabled = !_wantEnabled;
     [NSUserDefaults.standardUserDefaults setBool:_wantEnabled forKey:enabledKey];
     [self refresh];
+}
+
+- (void)updateOpenAtLogin:(SMAppServiceStatus)status {
+    _openAtLogin.state = status == SMAppServiceStatusEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    _openAtLogin.title = status == SMAppServiceStatusRequiresApproval
+        ? @"Approve Open at Login in System Settings…" : @"Open at Login";
+}
+
+- (void)toggleOpenAtLogin:(id)sender __unused {
+    SMAppService *service = SMAppService.mainAppService;
+    SMAppServiceStatus status = service.status;
+    if (status == SMAppServiceStatusRequiresApproval) {
+        [SMAppService openSystemSettingsLoginItems];
+        return;
+    }
+
+    NSError *error = nil;
+    BOOL enable = status != SMAppServiceStatusEnabled;
+    BOOL success = enable ? [service registerAndReturnError:&error]
+                          : [service unregisterAndReturnError:&error];
+    status = service.status;
+    [self updateOpenAtLogin:status];
+    if (enable && status == SMAppServiceStatusRequiresApproval) {
+        [SMAppService openSystemSettingsLoginItems];
+    } else if (!success) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = @"Couldn’t change Open at Login";
+        alert.informativeText = error.localizedDescription;
+        [alert runModal];
+    }
 }
 
 - (void)requestPermission:(id)sender __unused {
@@ -191,6 +225,7 @@ static int contactFrame(MTDeviceRef device __unused, MTContact *touches, int cou
     _toggle.enabled = trusted || _wantEnabled;
     _toggle.state = _wantEnabled ? NSControlStateValueOn : NSControlStateValueOff;
     _permission.hidden = trusted;
+    [self updateOpenAtLogin:SMAppService.mainAppService.status];
     if (!trusted) {
         _status.title = @"Accessibility permission required";
     } else if (_device) {

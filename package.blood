@@ -7,7 +7,7 @@ Package {
         macos: Link {
             c_sources: ["native/macos.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra"]
-            frameworks: ["AppKit", "ApplicationServices", "CoreGraphics", "CoreFoundation"]
+            frameworks: ["AppKit", "ApplicationServices", "CoreGraphics", "CoreFoundation", "ServiceManagement"]
         }
     }
 }

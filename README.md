@@ -14,6 +14,12 @@ Tap a trackpad with three fingers to middle-click at the pointer. For example, t
 
 The toggle starts off and remembers your choice across launches. Select it again to stop tracking.
 
+## Open at login
+
+Choose **Open at Login** from the hand menu to start the app whenever you sign in to your Mac. If macOS asks for approval, allow the app in **System Settings → General → Login Items & Extensions**.
+
+This option starts off. Select it again to turn it off without changing the three-finger tap setting.
+
 ## Troubleshooting
 
 - **Two clicks per tap:** Quit the [Swift version](https://github.com/magimetal/three-finger-middle) or any other utility that maps the same gesture.
