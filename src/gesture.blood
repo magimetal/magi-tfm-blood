@@ -71,7 +71,7 @@ pub fn Detector.step(mut d: Detector, time: f64, contacts: [Contact]) -> bool {
         } else {
             let dx = touch.x - d.origins[i].x
             let dy = touch.y - d.origins[i].y
-            if dx > MAX_MOVEMENT || dx < -MAX_MOVEMENT || dy > MAX_MOVEMENT || dy < -MAX_MOVEMENT {
+            if dx.abs() > MAX_MOVEMENT || dy.abs() > MAX_MOVEMENT {
                 d.phase = REJECTED
                 return false
             }
