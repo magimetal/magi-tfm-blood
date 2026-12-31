@@ -28,7 +28,7 @@ This option starts off. Select it again to turn it off without changing the thre
 
 ## Build from source
 
-Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) and the Xcode Command Line Tools. From the repository root:
+Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and the Xcode Command Line Tools. From the repository root:
 
 ```sh
 blood test
