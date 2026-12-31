@@ -1,13 +1,16 @@
 Package {
     name: "tfm"
     entry: "tfm.main"
-    toolchain: "0.0.22"
+    toolchain: "0.0.29"
     ffi: Ffi {
         symbols: ["tfm_run", "tfm_frame", "tfm_reset"]
-        macos: Link {
-            c_sources: ["native/macos.m"]
-            c_flags: ["-fobjc-arc", "-Wall", "-Wextra"]
-            frameworks: ["AppKit", "ApplicationServices", "CoreGraphics", "CoreFoundation", "ServiceManagement"]
-        }
+        links: [
+            Link {
+                target: "macos"
+                c_sources: ["native/macos.m"]
+                c_flags: ["-fobjc-arc", "-Wall", "-Wextra"]
+                frameworks: ["AppKit", "ApplicationServices", "CoreGraphics", "CoreFoundation", "ServiceManagement"]
+            }
+        ]
     }
 }

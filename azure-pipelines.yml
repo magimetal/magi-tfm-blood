@@ -38,7 +38,7 @@ jobs:
           set -eu
           version=$(plutil -extract CFBundleShortVersionString raw -o - native/Info.plist)
           # v0.1.0 predates this pipeline. Allow release tooling changes, not app changes.
-          git diff --exit-code "refs/tags/v$version" HEAD -- src native package.blood build-app.sh LICENSE
+          git diff --exit-code "refs/tags/v$version" HEAD -- src native package.blood build-app.sh LICENSE licenses/
           blood test
           blood check
           blood lint

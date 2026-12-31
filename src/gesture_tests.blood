@@ -77,3 +77,41 @@ test "cooldown suppresses rapid repeats but expires" {
     assert !d.step(1.40, [A, B, C])
     assert d.step(1.48, [])
 }
+
+test "movement limit applies in both directions on each axis" {
+    let origin = Contact { id: 1, x: 0.0, y: 0.0 }
+    let d = Detector.new()
+    let on_limit = Contact { id: 1, x: 0.02, y: -0.02 }
+    assert !d.step(1.00, [origin, B, C])
+    assert !d.step(1.01, [on_limit, B, C])
+    assert d.step(1.02, [])
+
+    let beyond = [
+        Contact { id: 1, x: 0.021, y: 0.0 },
+        Contact { id: 1, x: -0.021, y: 0.0 },
+        Contact { id: 1, x: 0.0, y: 0.021 },
+        Contact { id: 1, x: 0.0, y: -0.021 }
+    ]
+    let start = 2.00
+    for moved in beyond {
+        assert !d.step(start, [origin, B, C])
+        assert !d.step(start + 0.01, [moved, B, C])
+        assert !d.step(start + 0.02, [origin, B, C])
+        assert !d.step(start + 0.03, [])
+        start += 1.00
+    }
+}
+
+test "bridge reset clears in-flight gestures and cooldown" {
+    let d = Detector.new()
+    assert frame(mut d, 1.00, [A, B, C]) == 0
+    reset(mut d)
+    assert frame(mut d, 1.08, []) == 0
+
+    assert frame(mut d, 2.00, [A, B, C]) == 0
+    assert frame(mut d, 2.08, []) == 1
+    reset(mut d)
+    assert frame(mut d, 2.10, [A, B, C]) == 0
+    assert frame(mut d, 2.18, []) == 1
+    assert frame(mut d, 2.19, []) == 0
+}

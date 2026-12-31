@@ -14,7 +14,7 @@ git tag -a "v$version" -m "Three-Finger Middle (Blood) v$version"
 git push origin "refs/tags/v$version"
 ```
 
-Never move a published tag. The pipeline runs from `main` and compares `src/`, `native/`, `package.blood`, `build-app.sh` and `LICENSE` against the tag. Release tooling can change independently, as it did for v0.1.0.
+Never move a published tag. The pipeline runs from `main` and compares `src/`, `native/`, `package.blood`, `build-app.sh`, `LICENSE` and `licenses/` against the tag. Release tooling can change independently, as it did for v0.1.0.
 
 ## Run the Azure pipeline
 
@@ -31,7 +31,7 @@ Never move a published tag. The pipeline runs from `main` and compares `src/`, `
 
 ### Agent and permissions
 
-- [azure-pipelines.yml](../azure-pipelines.yml) uses the `k8s-mac` pool. The trusted Apple Silicon agent needs macOS 15+ and Xcode Command Line Tools. [tools/setup-blood.sh](../tools/setup-blood.sh) reuses Blood 0.0.22 or verifies the pinned SHA-256 before extracting a temporary copy.
+- [azure-pipelines.yml](../azure-pipelines.yml) uses the `k8s-mac` pool. The trusted Apple Silicon agent needs macOS 15+ and Xcode Command Line Tools. [tools/setup-blood.sh](../tools/setup-blood.sh) reuses Blood 0.0.29 or verifies the pinned SHA-256 before extracting a temporary copy. When you change the pin, copy [`licenses/blood/LICENSE`](../licenses/blood/LICENSE) from the verified archive. The app bundle includes it for the linked Blood runtime.
 - Authorize this pipeline individually for the GitHub connection, agent pool, variable group and both Secure Files. Keep open access off. Configure branch checks for `refs/heads/main` and require approval on protected resources. Azure can load credentials before the first script runs.
 - Keep `APPLE_CERTIFICATE_PASSWORD` secret. Set `APPLE_SIGNING_IDENTITY` to the full certificate name and supply `APPLE_TEAM_ID`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. The certificate task uses a temporary keychain. The Secure File task removes its downloaded key when the job ends.
 

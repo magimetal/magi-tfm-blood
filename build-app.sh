@@ -25,6 +25,7 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp "$plist" "$bundle/Contents/Info.plist"
 cp "native/$icon" "$bundle/Contents/Resources/$icon"
 cp LICENSE "$bundle/Contents/Resources/LICENSE.txt"
+cp licenses/blood/LICENSE "$bundle/Contents/Resources/Blood-LICENSE.txt"
 
 MACOSX_DEPLOYMENT_TARGET="$minimum" blood build --opt z -o "$bundle/Contents/MacOS/$name"
 codesign --force --sign - "$bundle"
