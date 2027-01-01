@@ -55,7 +55,13 @@ For a failed submission, use `xcrun notarytool log SUBMISSION_ID --keychain-prof
 ## Test and publish
 
 1. On a second Apple Silicon Mac, unzip a copy and open the app from Applications. Confirm that Gatekeeper accepts it without an override. Follow the [first-run instructions](../README.md#install-and-enable) and test the toggle. On upgrade, check the saved toggle and Accessibility permission.
-2. Create a [GitHub release](https://github.com/magimetal/magi-tfm-blood/releases) using the existing tag. Attach the original verified app ZIP, not the Azure wrapper or an ad hoc build. Include installation steps and the SHA-256 from `shasum -a 256 "$archive"`.
+2. Create a [GitHub release](https://github.com/magimetal/magi-tfm-blood/releases) using the existing tag. Attach the original verified app ZIP, not the Azure wrapper or an ad hoc build. Include installation steps and the SHA-256. If you used Azure, place the downloaded app ZIP in `dist/` in a checkout of the release tag. From the root of the release tag checkout, run:
+
+   ```sh
+   version=$(plutil -extract CFBundleShortVersionString raw -o - native/Info.plist)
+   shasum -a 256 "dist/ThreeFingerMiddleBlood-$version-macos-arm64.zip"
+   ```
+
 3. Download the published asset and compare it with the tested ZIP using `cmp`. A successful comparison produces no output.
 
 ## Regenerate the Finder icon
