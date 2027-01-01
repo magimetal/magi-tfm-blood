@@ -24,6 +24,8 @@ jobs:
       # Only the checksum-verified bootstrap below may download a toolchain.
       - name: BLOOD_TOOLCHAIN_AUTO
         value: '0'
+      - name: BLOOD_CC
+        value: /usr/bin/clang
     steps:
       - checkout: self
         clean: true
@@ -39,6 +41,7 @@ jobs:
           version=$(plutil -extract CFBundleShortVersionString raw -o - native/Info.plist)
           # v0.1.0 predates this pipeline. Allow release tooling changes, not app changes.
           git diff --exit-code "refs/tags/v$version" HEAD -- src native package.blood build-app.sh LICENSE licenses/
+          "$BLOOD_CC" --version
           blood test
           blood check
           blood lint

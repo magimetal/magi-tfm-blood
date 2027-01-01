@@ -28,7 +28,7 @@ This option starts off. Select it again to turn it off without changing the thre
 
 ## Build from source
 
-Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and the Xcode Command Line Tools. From the repository root:
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Xcode Command Line Tools with Apple Clang 17+ (or use upstream Clang 18+ via `BLOOD_CC`). From the repository root:
 
 ```sh
 blood test
@@ -38,6 +38,6 @@ blood lint
 open dist/ThreeFingerMiddleBlood.app
 ```
 
-The local build uses an ad hoc signature. Quit any installed copy before testing. Blood handles gestures in [src/gesture.blood](src/gesture.blood). The [Objective-C bridge](native/macos.m) reads the trackpad, hosts the menu, and posts clicks.
+For a trusted older checkout, select its pinned toolchain explicitly with `BLOOD_TOOLCHAIN`. The local build uses an ad hoc signature. Quit any installed copy before testing. Blood handles gestures in [src/gesture.blood](src/gesture.blood). The [Objective-C bridge](native/macos.m) reads the trackpad, hosts the menu, and posts clicks.
 
 [Changelog](CHANGELOG.md) · [Release guide](docs/releasing.md) · [MIT License](LICENSE)
