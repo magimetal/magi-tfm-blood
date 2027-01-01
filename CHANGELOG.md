@@ -4,7 +4,7 @@
 
 - Build with Blood 0.0.30 and include its license and third-party notices in the app.
 - Use the Blood standard library to measure finger movement and test the gesture limits in both directions. Gesture and menu behavior are unchanged.
-- Document how to verify the release ZIP’s SHA-256 checksum.
+- Document how to calculate the release ZIP’s SHA-256 checksum.
 
 ## [0.2.0](https://github.com/magimetal/magi-tfm-blood/releases/tag/v0.2.0) · 2026-12-29
 
